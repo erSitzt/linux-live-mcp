@@ -1,0 +1,19 @@
+#!/bin/sh
+# LiveMCP: feste Machine-ID pro Rechner, abgeleitet aus der DMI-Produkt-UUID.
+# Damit landet das (persistente) Journal eines Rechners bei jedem Boot im selben Ordner,
+# und journalctl --list-boots / -b -1 funktionieren über Neustarts hinweg. Verschiedene
+# Rechner bekommen verschiedene IDs (getrennte Journale auf demselben Stick).
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+uuid=$(cat /sys/class/dmi/id/product_uuid 2>/dev/null)
+id=$(echo "$uuid" | tr 'A-F' 'a-f' | tr -cd '0-9a-f')
+case "$id" in
+    ""|00000000000000000000000000000000|ffffffffffffffffffffffffffffffff|03000200040005000006000700080009) exit 0 ;;
+esac
+[ ${#id} -eq 32 ] || exit 0
+if [ -d "${rootmnt}/etc" ]; then
+    echo "$id" > "${rootmnt}/etc/machine-id"
+fi
+exit 0

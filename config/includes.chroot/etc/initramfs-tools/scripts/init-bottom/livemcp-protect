@@ -1,0 +1,24 @@
+#!/bin/sh
+# LiveMCP: so früh wie möglich alle Datenträger außer dem Boot-Medium schreibgeschützt setzen.
+# Ist das Medium nicht eindeutig, wird alles geschützt – prepare.sh gibt den Stick später frei.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+med=$(awk '$2 ~ /\/run\/live\/medium$/ {print $1; exit}' /proc/mounts)
+mdisk=""
+if [ -n "$med" ]; then
+    n=${med#/dev/}
+    p=$(readlink -f "/sys/class/block/$n" 2>/dev/null)
+    parent=$(basename "$(dirname "$p")")
+    if [ "$parent" = block ]; then mdisk=$n; else mdisk=$parent; fi
+fi
+for b in /sys/block/*; do
+    k=${b##*/}
+    case "$k" in loop*|sr*|ram*|zram*) continue ;; esac
+    [ -n "$mdisk" ] && [ "$k" = "$mdisk" ] && continue
+    blockdev --setro "/dev/$k" 2>/dev/null
+    for part in "$b"/"$k"*; do
+        [ -e "$part/partition" ] && blockdev --setro "/dev/${part##*/}" 2>/dev/null
+    done
+done
+exit 0

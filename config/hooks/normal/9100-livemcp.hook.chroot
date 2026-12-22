@@ -1,0 +1,33 @@
+#!/bin/sh
+set -e
+chmod 755 /usr/local/lib/livemcp/*.sh /usr/local/lib/livemcp/*.py /etc/initramfs-tools/scripts/init-bottom/livemcp-*
+ln -sf /usr/local/lib/livemcp/livemcp.py /usr/local/sbin/livemcp
+systemctl enable livemcp-prepare.service livemcp-server.service livemcp-bootrecord.service
+systemctl enable NetworkManager.service avahi-daemon.service systemd-timesyncd.service rasdaemon.service || true
+# Rauschen/Hintergrundlast vermeiden
+for u in smartmontools.service smartd.service apt-daily.timer apt-daily-upgrade.timer man-db.timer \
+         e2scrub_all.timer e2scrub_reap.service sysstat.service; do
+    systemctl disable "$u" 2>/dev/null || true
+done
+# NetworkManager soll alle Interfaces verwalten
+mkdir -p /etc/NetworkManager/conf.d
+printf '[ifupdown]\nmanaged=true\n[device]\nwifi.scan-rand-mac-address=no\n' > /etc/NetworkManager/conf.d/livemcp.conf
+echo livemcp > /etc/hostname
+# Locale vorab erzeugen (spart Zeit beim Booten)
+sed -i "s/^# *de_DE.UTF-8 UTF-8/de_DE.UTF-8 UTF-8/" /etc/locale.gen && locale-gen
+
+# ---- Schutz der lokalen Datenträger ----
+# 1) live-boot sucht nur noch auf dem Stick (siehe patch-live-boot.py)
+python3 /usr/local/lib/livemcp/patch-live-boot.py
+grep -q "LiveMCP: keine anderen" /usr/lib/live/boot/9990-misc-helpers.sh
+# 2) keine automatische RAID-/LVM-Aktivierung (ein md-Resync würde schreiben)
+ln -sf /dev/null /etc/udev/rules.d/64-md-raid-assembly.rules
+ln -sf /dev/null /etc/udev/rules.d/69-lvm.rules
+printf "INITRDSTART='none'\nAUTOSTART=false\nAUTOCHECK=false\nSTART_DAEMON=false\n" > /etc/default/mdadm
+for u in mdmonitor.service mdcheck_start.timer mdcheck_continue.timer mdmonitor-oneshot.timer lvm2-monitor.service; do
+    systemctl mask "$u" 2>/dev/null || true
+done
+update-initramfs -u -k all
+lsinitramfs /boot/initrd.img-* | grep "61-livemcp-medium.rules"
+# Kontrolle: Schutzskripte, blockdev und gepatchtes live-boot in der Initramfs
+lsinitramfs /boot/initrd.img-* | grep -E "livemcp-protect|bin/blockdev|livemcp-machine-id|9990-misc-helpers"

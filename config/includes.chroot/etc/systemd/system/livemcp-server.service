@@ -1,0 +1,12 @@
+[Unit]
+Description=LiveMCP MCP-Server (Port 8765)
+After=livemcp-prepare.service network.target
+Wants=livemcp-prepare.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/livemcp/livemcp.py serve
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

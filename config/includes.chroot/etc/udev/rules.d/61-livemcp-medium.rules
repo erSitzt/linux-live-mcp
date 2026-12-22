@@ -1,0 +1,10 @@
+# Das Label LIVEMCP tragen beim Hybrid-ISO die ganze Disk UND Partition 1. Wird die ganze Disk
+# eingehängt, sperrt der Kernel alle Partitionen (Datenpartition nicht nutzbar). Deshalb ein eigener
+# Link nur auf die Partition (bzw. auf ein CD-Laufwerk). Bootparameter: live-media=/dev/livemcp-medium
+ACTION=="remove", GOTO="livemcp_end"
+SUBSYSTEM!="block", GOTO="livemcp_end"
+ENV{ID_FS_LABEL}!="LIVEMCP", GOTO="livemcp_end"
+ENV{ID_FS_TYPE}!="iso9660", GOTO="livemcp_end"
+ENV{DEVTYPE}=="partition", SYMLINK+="livemcp-medium"
+KERNEL=="sr*", SYMLINK+="livemcp-medium"
+LABEL="livemcp_end"

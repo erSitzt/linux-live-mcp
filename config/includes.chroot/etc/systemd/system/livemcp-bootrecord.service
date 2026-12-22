@@ -1,0 +1,11 @@
+[Unit]
+Description=LiveMCP: Boot-Protokoll auf dem Stick speichern
+After=livemcp-prepare.service
+
+[Service]
+# simple, damit der Boot als beendet gilt, während das Skript darauf wartet
+Type=simple
+ExecStart=/bin/sh -c 'timeout 900 systemctl is-system-running --wait >/dev/null 2>&1; sleep 2; exec python3 /usr/local/lib/livemcp/livemcp.py record-boot'
+
+[Install]
+WantedBy=multi-user.target

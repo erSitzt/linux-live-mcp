@@ -1,0 +1,15 @@
+[Unit]
+Description=LiveMCP: Datenpartition, Persistenz und Token
+DefaultDependencies=no
+After=local-fs.target systemd-udev-trigger.service
+Before=systemd-journal-flush.service NetworkManager.service livemcp-server.service sysinit.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/livemcp/prepare.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=sysinit.target

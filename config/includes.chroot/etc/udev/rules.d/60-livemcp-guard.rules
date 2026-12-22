@@ -1,0 +1,2 @@
+# LiveMCP: lokale Datenträger standardmäßig schreibgeschützt (siehe /usr/local/lib/livemcp/guard.sh)
+ACTION=="add|change", SUBSYSTEM=="block", RUN+="/usr/local/lib/livemcp/guard.sh %k"
